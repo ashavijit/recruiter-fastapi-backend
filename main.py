@@ -7,6 +7,7 @@ from database import connect_to_mongo, close_mongo_connection
 from auth.routes import router as auth_router
 from recruiter.routes import router as recruiter_router
 from emailer.routes import router as email_router
+from websocket.routes import router as websocket_router
 from jobs.scheduler import start_scheduler, stop_scheduler
 from config import settings
 
@@ -39,6 +40,7 @@ app.add_middleware(
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(recruiter_router, prefix="/api/v1")
 app.include_router(email_router, prefix="/api/v1")
+app.include_router(websocket_router, prefix="/api/v1")
 
 
 @app.get("/")

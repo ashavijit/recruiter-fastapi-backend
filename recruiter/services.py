@@ -3,6 +3,8 @@ from typing import List, Optional
 from bson import ObjectId
 from database import get_collection
 from recruiter.models import Recruiter, RecruiterCreate, RecruiterUpdate, ContactLogEntry
+from websocket.manager import websocket_manager
+from websocket.models import ContactLogEntry as WSContactLogEntry
 
 
 class RecruiterService:
@@ -118,8 +120,28 @@ class RecruiterService:
                 }
             )
             
-            return result.modified_count > 0
-        except:
+            if result.modified_count > 0:
+                recruiter = await self.get_recruiter(recruiter_id, user_email)
+                if recruiter:
+                    ws_contact_log = WSContactLogEntry(
+                        recruiter_id=recruiter_id,
+                        recruiter_name=recruiter.name,
+                        timestamp=log_entry["timestamp"],
+                        status=status,
+                        notes=notes,
+                        user_email=user_email
+                    )
+                    
+                    try:
+                        await websocket_manager.broadcast_contact_log(ws_contact_log)
+                    except Exception as e:
+                        print(f"Failed to broadcast contact log via WebSocket: {e}")
+                
+                return True
+            
+            return False
+        except Exception as e:
+            print(f"Error adding contact log: {e}")
             return False
     
     async def update_follow_up_status(self, recruiter_id: str, user_email: str) -> bool:
