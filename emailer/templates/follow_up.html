@@ -1,0 +1,43 @@
+{% extends "base_template.html" %}
+
+{% block content %}
+<h2>Follow-up: {{ position_title }}</h2>
+
+<p>Dear {{ recruiter_name }},</p>
+
+<p>I hope this email finds you well. I wanted to follow up on my application for the <strong>{{ position_title }}</strong> position at <strong>{{ company_name }}</strong>.</p>
+
+<p>I submitted my application on {{ application_date }} and wanted to express my continued interest in this opportunity. I believe my background in {{ field }} and experience with {{ key_technologies }} would be a great fit for your team.</p>
+
+<div class="highlight-box">
+    <h3>Quick Reminder of My Qualifications:</h3>
+    <ul>
+        <li><strong>{{ years_experience }} years</strong> of experience in {{ field }}</li>
+        <li><strong>Expertise in:</strong> {{ key_skills }}</li>
+        <li><strong>Recent achievement:</strong> {{ recent_achievement }}</li>
+    </ul>
+</div>
+
+<p>I understand you're likely reviewing many applications, and I appreciate your time and consideration. I would welcome the opportunity to discuss how I can contribute to {{ company_name }}'s success.</p>
+
+<p>If there's anything additional you need from me or if you'd like to schedule a conversation, please don't hesitate to reach out.</p>
+
+<p>Thank you again for your consideration.</p>
+
+<p>Best regards,<br>
+<strong>{{ applicant_name }}</strong><br>
+{{ applicant_title }}<br>
+{{ applicant_email }}<br>
+{{ applicant_phone }}</p>
+
+<div style="text-align: center; margin: 30px 0;">
+    <a href="{{ resume_url }}" class="button">Download My Resume</a>
+</div>
+
+{% if availability_update %}
+<div class="highlight-box">
+    <h3>Availability Update:</h3>
+    <p>{{ availability_update }}</p>
+</div>
+{% endif %}
+{% endblock %} 

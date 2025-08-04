@@ -24,21 +24,17 @@ class EmailSender:
         attachments: Optional[List[str]] = None,
         html_body: Optional[str] = None
     ) -> bool:
-        """Send an email with optional attachments."""
         try:
-            # Create message
             message = MIMEMultipart()
             message["From"] = self.email_from
             message["To"] = to_email
             message["Subject"] = subject
             
-            # Add body
             if html_body:
                 message.attach(MIMEText(html_body, "html"))
             else:
                 message.attach(MIMEText(body, "plain"))
             
-            # Add attachments
             if attachments:
                 for attachment_path in attachments:
                     if os.path.exists(attachment_path):
@@ -53,7 +49,6 @@ class EmailSender:
                         )
                         message.attach(part)
             
-            # Send email
             await aiosmtplib.send(
                 message,
                 hostname=self.smtp_host,
@@ -75,10 +70,8 @@ class EmailSender:
         recruiter_name: str,
         custom_message: Optional[str] = None
     ) -> bool:
-        """Send a follow-up email to a recruiter."""
         subject = f"Follow-up: {recruiter_name}"
         
-        # Default follow-up message
         default_message = f"""
         Dear {recruiter_name},
         
@@ -97,5 +90,4 @@ class EmailSender:
         return await self.send_email(to_email, subject, body)
 
 
-# Global email sender instance
 email_sender = EmailSender() 

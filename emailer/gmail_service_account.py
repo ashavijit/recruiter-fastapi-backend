@@ -15,9 +15,7 @@ from config import settings
 
 
 class GmailServiceAccount:
-    """Gmail API client using service account authentication."""
-    
-    # Gmail API scopes
+
     SCOPES = [
         'https://www.googleapis.com/auth/gmail.send',
         'https://www.googleapis.com/auth/gmail.readonly',
@@ -30,26 +28,21 @@ class GmailServiceAccount:
         self._authenticate()
     
     def _authenticate(self):
-        """Authenticate with Gmail API using service account."""
         try:
-            # Check if service account key exists
             if not os.path.exists('service-account-key.json'):
                 raise FileNotFoundError(
                     "service-account-key.json not found. Please download it from Google Cloud Console "
                     "and place it in the project root directory."
                 )
             
-            # Load service account credentials
             credentials = service_account.Credentials.from_service_account_file(
                 'service-account-key.json',
                 scopes=self.SCOPES
             )
             
-            # If service account email is provided, use it for delegation
             if self.service_account_email:
                 credentials = credentials.with_subject(self.service_account_email)
             
-            # Build the service
             self.service = build('gmail', 'v1', credentials=credentials)
             
         except Exception as e:
@@ -64,12 +57,10 @@ class GmailServiceAccount:
         html_body: Optional[str] = None,
         attachments: Optional[List[str]] = None
     ) -> Dict[str, Any]:
-        """Create a Gmail message."""
         message = MIMEMultipart()
         message['to'] = to_email
         message['subject'] = subject
         
-        # Add text body
         if html_body:
             text_part = MIMEText(body, 'plain')
             html_part = MIMEText(html_body, 'html')
@@ -79,7 +70,6 @@ class GmailServiceAccount:
             text_part = MIMEText(body, 'plain')
             message.attach(text_part)
         
-        # Add attachments
         if attachments:
             for attachment_path in attachments:
                 if os.path.exists(attachment_path):
@@ -94,7 +84,6 @@ class GmailServiceAccount:
                     )
                     message.attach(part)
         
-        # Encode the message
         raw_message = base64.urlsafe_b64encode(message.as_bytes()).decode('utf-8')
         return {'raw': raw_message}
     
@@ -106,17 +95,14 @@ class GmailServiceAccount:
         html_body: Optional[str] = None,
         attachments: Optional[List[str]] = None
     ) -> Dict[str, Any]:
-        """Send an email using Gmail API."""
         try:
             message = self.create_message(to_email, subject, body, html_body, attachments)
             
-            # Send the message
             sent_message = self.service.users().messages().send(
                 userId='me',
                 body=message
             ).execute()
             
-            # Get message details for tracking
             message_id = sent_message['id']
             message_details = self.service.users().messages().get(
                 userId='me',
@@ -151,10 +137,8 @@ class GmailServiceAccount:
         recruiter_name: str,
         custom_message: Optional[str] = None
     ) -> Dict[str, Any]:
-        """Send a follow-up email to a recruiter."""
         subject = f"Follow-up: {recruiter_name}"
         
-        # Default follow-up message
         default_message = f"""
         Dear {recruiter_name},
         
@@ -173,18 +157,15 @@ class GmailServiceAccount:
         return await self.send_email(to_email, subject, body)
     
     async def get_email_status(self, message_id: str) -> Dict[str, Any]:
-        """Get the current status of an email."""
         try:
             message = self.service.users().messages().get(
                 userId='me',
                 id=message_id
             ).execute()
             
-            # Extract relevant information
             label_ids = message.get('labelIds', [])
             headers = message.get('payload', {}).get('headers', [])
             
-            # Determine status based on labels
             status = 'sent'
             if 'SENT' in label_ids:
                 status = 'sent'
@@ -195,7 +176,6 @@ class GmailServiceAccount:
             elif 'TRASH' in label_ids:
                 status = 'deleted'
             
-            # Extract recipient email
             to_email = None
             for header in headers:
                 if header['name'].lower() == 'to':
@@ -226,7 +206,6 @@ class GmailServiceAccount:
             }
     
     async def get_email_thread(self, thread_id: str) -> Dict[str, Any]:
-        """Get all messages in a thread (conversation)."""
         try:
             thread = self.service.users().threads().get(
                 userId='me',

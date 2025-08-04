@@ -1,0 +1,60 @@
+{% extends "base_template.html" %}
+
+{% block content %}
+<h2>Job Application: {{ position_title }}</h2>
+
+<p>Dear {{ recruiter_name }},</p>
+
+<p>I hope this email finds you well. I am writing to express my strong interest in the <strong>{{ position_title }}</strong> position at <strong>{{ company_name }}</strong>.</p>
+
+<div class="highlight-box">
+    <h3>Why I'm a Great Fit:</h3>
+    <ul>
+        {% for skill in key_skills %}
+        <li><strong>{{ skill.name }}</strong>: {{ skill.description }}</li>
+        {% endfor %}
+    </ul>
+</div>
+
+<p>With {{ years_experience }} years of experience in {{ field }}, I have successfully:</p>
+<ul>
+    {% for achievement in key_achievements %}
+    <li>{{ achievement }}</li>
+    {% endfor %}
+</ul>
+
+<p>I am particularly excited about this opportunity because:</p>
+<p>{{ motivation_statement }}</p>
+
+<div class="highlight-box">
+    <h3>Key Highlights:</h3>
+    <ul>
+        <li><strong>Experience:</strong> {{ years_experience }} years in {{ field }}</li>
+        <li><strong>Education:</strong> {{ education }}</li>
+        <li><strong>Location:</strong> {{ location }}</li>
+        <li><strong>Availability:</strong> {{ availability }}</li>
+    </ul>
+</div>
+
+<p>I have attached my resume and cover letter for your review. I would welcome the opportunity to discuss how my skills and experience align with your team's needs.</p>
+
+<p>Thank you for considering my application. I look forward to hearing from you.</p>
+
+<p>Best regards,<br>
+<strong>{{ applicant_name }}</strong><br>
+{{ applicant_title }}<br>
+{{ applicant_email }}<br>
+{{ applicant_phone }}</p>
+
+{% if portfolio_url %}
+<div style="text-align: center; margin: 30px 0;">
+    <a href="{{ portfolio_url }}" class="button">View My Portfolio</a>
+</div>
+{% endif %}
+
+{% if linkedin_url %}
+<div style="text-align: center; margin: 20px 0;">
+    <a href="{{ linkedin_url }}" class="button" style="background: #0077b5;">Connect on LinkedIn</a>
+</div>
+{% endif %}
+{% endblock %} 

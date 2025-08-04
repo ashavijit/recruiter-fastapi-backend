@@ -2,11 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from typing import List, Optional
 from middleware.auth import get_current_user
 from recruiter.models import RecruiterCreate, RecruiterUpdate, Recruiter, RecruiterFilter
-from recruiter.services import RecruiterService
+from recruiter.services import recruiter_service
 from utils.response import success_response, error_response
 
 router = APIRouter(prefix="/recruiter", tags=["Recruiters"])
-recruiter_service = RecruiterService()
 
 
 @router.post("/add-recruiter", response_model=Recruiter)
@@ -14,12 +13,10 @@ async def add_recruiter(
     recruiter_data: RecruiterCreate,
     current_user: str = Depends(get_current_user)
 ):
-    """Add a new recruiter."""
     try:
         recruiter = await recruiter_service.create_recruiter(recruiter_data, current_user)
         return success_response(data=recruiter.model_dump(), message="Recruiter added successfully")
     except ValueError as e:
-        # Handle duplicate recruiter error
         return error_response(message=str(e), status_code=409)
     except Exception as e:
         return error_response(message="Failed to add recruiter", details=str(e))
@@ -32,7 +29,6 @@ async def get_recruiters(
     company: Optional[str] = Query(None, description="Filter by company name"),
     current_user: str = Depends(get_current_user)
 ):
-    """Get all recruiters with optional filters."""
     try:
         filters = {}
         if follow_up_due is not None:
@@ -53,7 +49,6 @@ async def get_recruiter(
     recruiter_id: str,
     current_user: str = Depends(get_current_user)
 ):
-    """Get a specific recruiter by ID."""
     try:
         recruiter = await recruiter_service.get_recruiter(recruiter_id, current_user)
         if not recruiter:
@@ -70,7 +65,6 @@ async def update_recruiter(
     update_data: RecruiterUpdate,
     current_user: str = Depends(get_current_user)
 ):
-    """Update a recruiter."""
     try:
         recruiter = await recruiter_service.update_recruiter(recruiter_id, update_data, current_user)
         if not recruiter:
@@ -86,7 +80,6 @@ async def delete_recruiter(
     recruiter_id: str,
     current_user: str = Depends(get_current_user)
 ):
-    """Delete a recruiter."""
     try:
         success = await recruiter_service.delete_recruiter(recruiter_id, current_user)
         if not success:

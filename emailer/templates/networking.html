@@ -1,0 +1,49 @@
+{% extends "base_template.html" %}
+
+{% block content %}
+<h2>Networking Request: {{ connection_type }}</h2>
+
+<p>Dear {{ contact_name }},</p>
+
+<p>I hope this email finds you well. I came across your profile and was impressed by your work in {{ industry }} at {{ company_name }}.</p>
+
+<p>I'm currently {{ current_situation }} and would love to connect with someone who has experience in {{ field_of_interest }}.</p>
+
+<div class="highlight-box">
+    <h3>About Me:</h3>
+    <ul>
+        <li><strong>Background:</strong> {{ years_experience }} years in {{ field }}</li>
+        <li><strong>Current focus:</strong> {{ current_focus }}</li>
+        <li><strong>Interests:</strong> {{ interests }}</li>
+    </ul>
+</div>
+
+<p>I would greatly appreciate if you could spare 15-20 minutes for a brief conversation about:</p>
+<ul>
+    {% for topic in discussion_topics %}
+    <li>{{ topic }}</li>
+    {% endfor %}
+</ul>
+
+<p>I understand you're busy, so I'm flexible with timing. I'm available for a quick call or coffee meeting at your convenience.</p>
+
+<p>Thank you for considering my request. I look forward to potentially connecting with you.</p>
+
+<p>Best regards,<br>
+<strong>{{ sender_name }}</strong><br>
+{{ sender_title }}<br>
+{{ sender_email }}<br>
+{{ sender_phone }}</p>
+
+{% if linkedin_url %}
+<div style="text-align: center; margin: 30px 0;">
+    <a href="{{ linkedin_url }}" class="button" style="background: #0077b5;">Connect on LinkedIn</a>
+</div>
+{% endif %}
+
+{% if calendar_link %}
+<div style="text-align: center; margin: 20px 0;">
+    <a href="{{ calendar_link }}" class="button" style="background: #4285f4;">Schedule a Meeting</a>
+</div>
+{% endif %}
+{% endblock %} 

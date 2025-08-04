@@ -17,9 +17,7 @@ from config import settings
 
 
 class GmailAPI:
-    """Gmail API client for sending emails and tracking status."""
-    
-    # Gmail API scopes
+
     SCOPES = [
         'https://www.googleapis.com/auth/gmail.send',
         'https://www.googleapis.com/auth/gmail.readonly',
@@ -32,19 +30,15 @@ class GmailAPI:
         self._authenticate()
     
     def _authenticate(self):
-        """Authenticate with Gmail API."""
         creds = None
         
-        # Check if token.json exists
         if os.path.exists('token.json'):
             creds = Credentials.from_authorized_user_file('token.json', self.SCOPES)
         
-        # If no valid credentials available, let user log in
         if not creds or not creds.valid:
             if creds and creds.expired and creds.refresh_token:
                 creds.refresh(Request())
             else:
-                # Check if credentials.json exists (download from Google Cloud Console)
                 if not os.path.exists('credentials.json'):
                     raise FileNotFoundError(
                         "credentials.json not found. Please download it from Google Cloud Console "
@@ -54,7 +48,6 @@ class GmailAPI:
                 flow = InstalledAppFlow.from_client_secrets_file('credentials.json', self.SCOPES)
                 creds = flow.run_local_server(port=0)
             
-            # Save the credentials for the next run
             with open('token.json', 'w') as token:
                 token.write(creds.to_json())
         
@@ -69,12 +62,10 @@ class GmailAPI:
         html_body: Optional[str] = None,
         attachments: Optional[List[str]] = None
     ) -> Dict[str, Any]:
-        """Create a Gmail message."""
         message = MIMEMultipart()
         message['to'] = to_email
         message['subject'] = subject
         
-        # Add text body
         if html_body:
             text_part = MIMEText(body, 'plain')
             html_part = MIMEText(html_body, 'html')
@@ -84,7 +75,6 @@ class GmailAPI:
             text_part = MIMEText(body, 'plain')
             message.attach(text_part)
         
-        # Add attachments
         if attachments:
             for attachment_path in attachments:
                 if os.path.exists(attachment_path):
@@ -99,7 +89,6 @@ class GmailAPI:
                     )
                     message.attach(part)
         
-        # Encode the message
         raw_message = base64.urlsafe_b64encode(message.as_bytes()).decode('utf-8')
         return {'raw': raw_message}
     
@@ -111,17 +100,14 @@ class GmailAPI:
         html_body: Optional[str] = None,
         attachments: Optional[List[str]] = None
     ) -> Dict[str, Any]:
-        """Send an email using Gmail API."""
         try:
             message = self.create_message(to_email, subject, body, html_body, attachments)
             
-            # Send the message
             sent_message = self.service.users().messages().send(
                 userId='me',
                 body=message
             ).execute()
             
-            # Get message details for tracking
             message_id = sent_message['id']
             message_details = self.service.users().messages().get(
                 userId='me',
@@ -154,12 +140,11 @@ class GmailAPI:
         self,
         to_email: str,
         recruiter_name: str,
-        custom_message: Optional[str] = None
+        custom_message: Optional[str] = None,
+        template_variables: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
-        """Send a follow-up email to a recruiter."""
         subject = f"Follow-up: {recruiter_name}"
         
-        # Default follow-up message
         default_message = f"""
         Dear {recruiter_name},
         
@@ -175,21 +160,194 @@ class GmailAPI:
         
         body = custom_message if custom_message else default_message
         
-        return await self.send_email(to_email, subject, body)
+        html_body = None
+        if template_variables:
+            try:
+                from emailer.template_engine import template_engine
+                rendered = template_engine.render_follow_up(
+                    recruiter_name=recruiter_name,
+                    position_title=template_variables.get('position_title', 'Position'),
+                    company_name=template_variables.get('company_name', 'Company'),
+                    applicant_name=template_variables.get('applicant_name', 'Applicant'),
+                    applicant_title=template_variables.get('applicant_title', ''),
+                    applicant_email=template_variables.get('applicant_email', ''),
+                    applicant_phone=template_variables.get('applicant_phone', ''),
+                    application_date=template_variables.get('application_date', 'recently'),
+                    field=template_variables.get('field', ''),
+                    key_technologies=template_variables.get('key_technologies', ''),
+                    years_experience=template_variables.get('years_experience', 0),
+                    key_skills=template_variables.get('key_skills', ''),
+                    recent_achievement=template_variables.get('recent_achievement', ''),
+                    resume_url=template_variables.get('resume_url', ''),
+                    availability_update=template_variables.get('availability_update')
+                )
+                html_body = rendered['html']
+                body = rendered['text']
+            except Exception as e:
+                pass
+        
+        return await self.send_email(to_email, subject, body, html_body)
+    
+    async def send_job_application_email(
+        self,
+        to_email: str,
+        position_title: str,
+        company_name: str,
+        applicant_name: str,
+        applicant_title: str,
+        applicant_email: str,
+        applicant_phone: str,
+        years_experience: int,
+        field: str,
+        education: str,
+        location: str,
+        availability: str,
+        key_skills: list,
+        key_achievements: list,
+        motivation_statement: str,
+        portfolio_url: Optional[str] = None,
+        linkedin_url: Optional[str] = None,
+        attachments: Optional[List[str]] = None
+    ) -> Dict[str, Any]:
+        try:
+            from emailer.template_engine import template_engine
+            
+            rendered = template_engine.render_job_application(
+                recruiter_name="Hiring Manager", 
+                position_title=position_title,
+                company_name=company_name,
+                applicant_name=applicant_name,
+                applicant_title=applicant_title,
+                applicant_email=applicant_email,
+                applicant_phone=applicant_phone,
+                years_experience=years_experience,
+                field=field,
+                education=education,
+                location=location,
+                availability=availability,
+                key_skills=key_skills,
+                key_achievements=key_achievements,
+                motivation_statement=motivation_statement,
+                portfolio_url=portfolio_url,
+                linkedin_url=linkedin_url
+            )
+            
+            subject = f"Job Application: {position_title} at {company_name}"
+            
+            return await self.send_email(
+                to_email=to_email,
+                subject=subject,
+                body=rendered['text'],
+                html_body=rendered['html'],
+                attachments=attachments
+            )
+        
+        except Exception as e:
+            return {
+                'success': False,
+                'error': f"Failed to send job application email: {str(e)}"
+            }
+    
+    async def send_networking_email(
+        self,
+        to_email: str,
+        contact_name: str,
+        connection_type: str,
+        industry: str,
+        company_name: str,
+        current_situation: str,
+        field_of_interest: str,
+        sender_name: str,
+        sender_title: str,
+        sender_email: str,
+        sender_phone: str,
+        years_experience: int,
+        field: str,
+        current_focus: str,
+        interests: str,
+        discussion_topics: list,
+        linkedin_url: Optional[str] = None,
+        calendar_link: Optional[str] = None
+    ) -> Dict[str, Any]:
+        try:
+            from emailer.template_engine import template_engine
+            
+            rendered = template_engine.render_networking(
+                contact_name=contact_name,
+                connection_type=connection_type,
+                industry=industry,
+                company_name=company_name,
+                current_situation=current_situation,
+                field_of_interest=field_of_interest,
+                sender_name=sender_name,
+                sender_title=sender_title,
+                sender_email=sender_email,
+                sender_phone=sender_phone,
+                years_experience=years_experience,
+                field=field,
+                current_focus=current_focus,
+                interests=interests,
+                discussion_topics=discussion_topics,
+                linkedin_url=linkedin_url,
+                calendar_link=calendar_link
+            )
+            
+            subject = f"Networking Request: {connection_type}"
+            
+            return await self.send_email(
+                to_email=to_email,
+                subject=subject,
+                body=rendered['text'],
+                html_body=rendered['html']
+            )
+        
+        except Exception as e:
+            return {
+                'success': False,
+                'error': f"Failed to send networking email: {str(e)}"
+            }
+    
+    async def send_custom_template_email(
+        self,
+        to_email: str,
+        template_name: str,
+        subject: str,
+        template_variables: Dict[str, Any],
+        attachments: Optional[List[str]] = None
+    ) -> Dict[str, Any]:
+        try:
+            from emailer.template_engine import template_engine
+            
+            rendered = template_engine.render_custom_template(
+                template_name=template_name,
+                variables=template_variables,
+                subject=subject
+            )
+            
+            return await self.send_email(
+                to_email=to_email,
+                subject=subject,
+                body=rendered['text'],
+                html_body=rendered['html'],
+                attachments=attachments
+            )
+        
+        except Exception as e:
+            return {
+                'success': False,
+                'error': f"Failed to send custom template email: {str(e)}"
+            }
     
     async def get_email_status(self, message_id: str) -> Dict[str, Any]:
-        """Get the current status of an email."""
         try:
             message = self.service.users().messages().get(
                 userId='me',
                 id=message_id
             ).execute()
             
-            # Extract relevant information
             label_ids = message.get('labelIds', [])
             headers = message.get('payload', {}).get('headers', [])
             
-            # Determine status based on labels
             status = 'sent'
             if 'SENT' in label_ids:
                 status = 'sent'
@@ -200,7 +358,6 @@ class GmailAPI:
             elif 'TRASH' in label_ids:
                 status = 'deleted'
             
-            # Extract recipient email
             to_email = None
             for header in headers:
                 if header['name'].lower() == 'to':
@@ -231,7 +388,6 @@ class GmailAPI:
             }
     
     async def get_email_thread(self, thread_id: str) -> Dict[str, Any]:
-        """Get all messages in a thread (conversation)."""
         try:
             thread = self.service.users().threads().get(
                 userId='me',
@@ -288,7 +444,6 @@ class GmailAPI:
         query: str,
         max_results: int = 10
     ) -> Dict[str, Any]:
-        """Search for emails using Gmail search syntax."""
         try:
             results = self.service.users().messages().list(
                 userId='me',
@@ -344,5 +499,4 @@ class GmailAPI:
             }
 
 
-# Global Gmail API instance
 gmail_api = GmailAPI() 

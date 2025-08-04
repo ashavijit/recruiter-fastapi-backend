@@ -5,7 +5,7 @@ from datetime import datetime
 
 class ContactLogEntry(BaseModel):
     timestamp: datetime
-    status: str  # email_sent, follow_up_sent, replied, etc.
+    status: str
     notes: Optional[str] = None
     
     model_config = ConfigDict(from_attributes=True)
@@ -21,7 +21,7 @@ class RecruiterBase(BaseModel):
     position: str
     company: str
     notes: Optional[str] = None
-    follow_up_interval: int = 7  # in days
+    follow_up_interval: int = 7
     max_follow_ups: int = 3
 
 

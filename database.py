@@ -11,19 +11,18 @@ db = Database()
 
 
 async def connect_to_mongo():
-    """Create database connection."""
     db.client = AsyncIOMotorClient(settings.mongodb_url)
     db.database = db.client[settings.database_name]
     print("Connected to MongoDB.")
 
 
 async def close_mongo_connection():
-    """Close database connection."""
     if db.client:
         db.client.close()
         print("Disconnected from MongoDB.")
 
 
 def get_collection(collection_name: str):
-    """Get a collection from the database."""
+    if db.database is None:
+        raise RuntimeError("Database connection not established. Please call connect_to_mongo() first.")
     return db.database[collection_name] 
