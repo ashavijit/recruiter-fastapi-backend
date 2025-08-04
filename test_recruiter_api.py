@@ -11,7 +11,7 @@ def test_recruiter_api():
     # Test data
     test_recruiter = {
         "name": "John Doe",
-        "email": "john.doe@example.com",
+        "email": "avijisen.me@gmail.com",
         "position": "Senior Developer",
         "company": "Tech Corp",
         "notes": "Great candidate for backend position",
@@ -39,7 +39,7 @@ def test_recruiter_api():
     # Test 3: Add recruiter with different email (should succeed)
     print("3. Adding recruiter with different email...")
     test_recruiter2 = test_recruiter.copy()
-    test_recruiter2["email"] = "jane.smith@example.com"
+    test_recruiter2["email"] = "avijisen.me@gmail.com"
     test_recruiter2["name"] = "Jane Smith"
     response = requests.post(f"{BASE_URL}/recruiter/add-recruiter", json=test_recruiter2)
     print(f"Status: {response.status_code}")
